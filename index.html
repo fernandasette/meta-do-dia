@@ -647,7 +647,7 @@ function sSettings(){
  <div class="two" style="margin-top:14px"><button class="btn" data-act="imp">Importar dados</button>${USER?`<button class="btn" data-act="logout">Sair</button>`:'<span></span>'}</div>
  ${USER?`<p class="sm mut" style="margin:8px 2px 0">Conectado como ${esc(USER.email)}</p>`:''}
  ${mode!=='db'&&SB?`<button class="btn acc w" style="margin-top:10px" data-act="retry">Tentar de novo</button>`:''}
- <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 1</p>
+ <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 2</p>
  <p class="foot">${mode==='db'?'Dados salvos online: vocês dois veem as mesmas informações.':mode==='local'?'Os dados estão salvos só neste aparelho.':'Conectando…'}</p>`);
 }
 /* conta (mês ou padrão) */
@@ -836,6 +836,12 @@ function applyRow(c,id,data){
 async function loadAll(){
  const {data,error}=await SB.from('docs').select('col,id,data');
  if(error)throw error;
+ if(!data.length&&(Object.keys(S.days).length||Object.keys(S.months).length)){
+  const now=new Date().toISOString(),rows=[{col:'app',id:'config',data:S.cfg,updated_at:now},{col:'app',id:'bills',data:{list:S.tpl},updated_at:now}];
+  for(const c of ['months','days','extras'])for(const [id,v] of Object.entries(S[c]||{}))rows.push({col:c,id,data:v,updated_at:now});
+  const r=await SB.from('docs').upsert(rows);if(r.error)throw r.error;
+  cfgExists=true;toast('Enviei os dados deste aparelho para o banco.');return;
+ }
  S.months={};S.days={};S.extras={};cfgExists=false;S.cfg={...CFG0};S.tpl=clone(DEFAULT_TPL);
  data.forEach(r=>applyRow(r.col,r.id,r.data));mirror();
 }
