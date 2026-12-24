@@ -647,7 +647,7 @@ function sSettings(){
  <div class="two" style="margin-top:14px"><button class="btn" data-act="imp">Importar dados</button>${USER?`<button class="btn" data-act="logout">Sair</button>`:'<span></span>'}</div>
  ${USER?`<p class="sm mut" style="margin:8px 2px 0">Conectado como ${esc(USER.email)}</p>`:''}
  ${mode!=='db'&&SB?`<button class="btn acc w" style="margin-top:10px" data-act="retry">Tentar de novo</button>`:''}
- <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 2</p>
+ <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 3</p>
  <p class="foot">${mode==='db'?'Dados salvos online: vocês dois veem as mesmas informações.':mode==='local'?'Os dados estão salvos só neste aparelho.':'Conectando…'}</p>`);
 }
 /* conta (mês ou padrão) */
@@ -865,6 +865,9 @@ async function listen(){
   set:o=>SB.from('docs').upsert({col:c,id,data:o,updated_at:new Date().toISOString()}).then(r=>{if(r.error)throw r.error}),
   delete:()=>SB.from('docs').delete().eq('col',c).eq('id',id).then(r=>{if(r.error)throw r.error})}}};
  let ok=false,last=null;
+ for(let i=0;i<4;i++){const c=await SB.from('docs').select('id').eq('col','app').eq('id','config').limit(1);
+  if(!c.error){if(!c.data.length){try{localStorage.removeItem('md-data')}catch(e){}await SB.auth.signOut();USER=null;db=null;mode='wait';$('#login').hidden=false;$('#lg-err').textContent='Este e-mail não tem acesso ao app. Confira o e-mail digitado.';render();return}break}
+  last=c.error;await new Promise(r=>setTimeout(r,1500*(i+1)))}
  for(let i=0;i<4&&!ok;i++){try{await loadAll();ok=true}catch(e){last=e;console.error(e);await new Promise(r=>setTimeout(r,1500*(i+1)))}}
  if(!ok){mode='local';render();toast('Não consegui ler os dados: '+(last?.message||last?.code||'sem conexão')+'. Toque em Ajustes → Tentar de novo.');}
  else{mode='db';animNext=true;render()}
