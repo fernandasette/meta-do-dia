@@ -670,7 +670,7 @@ function sSettings(){
  <div class="two" style="margin-top:14px"><button class="btn" data-act="imp">Importar dados</button>${USER?`<button class="btn" data-act="logout">Sair</button>`:'<span></span>'}</div>
  ${USER?`<p class="sm mut" style="margin:8px 2px 0">Conectado como ${esc(USER.email)}</p>`:''}
  ${mode!=='db'&&SB?`<button class="btn acc w" style="margin-top:10px" data-act="retry">Tentar de novo</button>`:''}
- <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 10</p>
+ <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 11</p>
  <p class="foot">${mode==='db'?'Dados salvos online: vocês dois veem as mesmas informações.':mode==='local'?'Os dados estão salvos só neste aparelho.':'Conectando…'}</p>`);
 }
 /* conta (mês ou padrão) */
@@ -678,7 +678,8 @@ function sBill(kind,i,mk){
  const isT=kind==='tpl',list=isT?S.tpl:(S.months[mk]?.bills||[]),b=i>=0?list[i]:{name:'',day:10,amount:null};
  openSheet('bill',{kind,i,mk},shHead(i>=0?'Editar conta':'Nova conta')+`<label class="fl"><span>Nome</span><input class="inp s" id="b-name" value="${esc(b.name)}" placeholder="Ex.: IPVA"></label>
  <div class="two"><label class="fl"><span>Dia do vencimento</span><input class="inp s" id="b-day" type="number" min="1" max="31" inputmode="numeric" value="${esc(b.day)}"></label>${money('b-amt','Valor',b.amount,'a preencher')}</div>
- ${isT?`<p style="font-weight:700;margin:6px 0 8px">Tipo de valor</p><div class="seg" id="b-vseg" style="margin-bottom:8px"><button type="button" class="${b.v?'':'on'}" data-act="bv" data-v="0">Fixa</button><button type="button" class="${b.v?'on':''}" data-act="bv" data-v="1">Valor muda todo mês</button></div>
+ ${isT?`<label class="tog"><input type="checkbox" id="b-fx" ${b.v?'':'checked'}> Fixa</label>
+ <label class="tog"><input type="checkbox" id="b-v" ${b.v?'checked':''}> Valor muda todo mês</label>
  <label class="tog"><input type="checkbox" id="b-p" ${b.inst?'checked':''}> É parcelada</label><div class="two" id="b-pw" ${b.inst?'':'hidden'}><label class="fl"><span>Qual parcela vence em ${mName(b.inst?.first||mkAdd(mkOf(today()),1))}?</span><input class="inp s" id="b-pn" type="number" min="1" value="${esc(b.inst?.n||1)}"></label><label class="fl"><span>Total de parcelas</span><input class="inp s" id="b-pt" type="number" min="1" value="${esc(b.inst?.t||3)}"></label></div>`
  :`${i<0?`<label class="fl"><span>Repetir?</span><select class="inp s" id="b-kind"><option value="mes">Só este mês</option><option value="sempre">Todo mês (vira conta padrão)</option></select></label>`:`<label class="tog"><input type="checkbox" id="b-on" ${b.on!==false?'checked':''}> Entra nas contas deste mês</label>`}`}
  <button class="btn acc w" style="min-height:52px;margin-top:8px" data-act="bsave">${I.check} Salvar</button>${i>=0?`<button class="btn dang w" style="margin-top:10px" data-act="bdel">${isT?'Apagar conta padrão':'Tirar deste mês'}</button>`:''}`);
@@ -686,7 +687,7 @@ function sBill(kind,i,mk){
 function bsave(){
  const {kind,i,mk}=cur.arg,name=$('#b-name').value.trim(),day=Math.min(31,Math.max(1,parseInt($('#b-day').value)||1)),amount=val('b-amt');
  if(!name){toast('Dê um nome para a conta.');return}
- if(kind==='tpl'){const l=clone(S.tpl);const o={...(i>=0?l[i]:{id:uid()}),name,day,amount,v:$('#b-vseg .on')?.dataset.v==='1'?1:0};
+ if(kind==='tpl'){const l=clone(S.tpl);const o={...(i>=0?l[i]:{id:uid()}),name,day,amount,v:$('#b-v').checked?1:0};
   if($('#b-p').checked)o.inst={first:o.inst?.first||mkAdd(mkOf(today()),1),n:parseInt($('#b-pn').value)||1,t:parseInt($('#b-pt').value)||1};else delete o.inst;
   if(i>=0)l[i]=o;else l.push(o);saveTpl(l)}
  else{const M=clone(S.months[mk]);M.bills=M.bills||[];
@@ -777,7 +778,6 @@ document.addEventListener('click',e=>{
  switch(a){
   case 'theme':{const m=document.documentElement.dataset.mode==='dark'?'light':'dark';document.documentElement.dataset.mode=m;try{localStorage.setItem('md-mode',m)}catch(x){}themeIcon();break}
   case 'settings':sSettings();break;
-  case 'bv':$('#b-vseg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));break;
   case 'setres':{sSettings();setTimeout(()=>{const l=$('#s-ron')?.closest('label');if(!l)return;l.scrollIntoView({behavior:'smooth',block:'center'});l.style.transition='box-shadow .3s';l.style.boxShadow='0 0 0 2px var(--ink)';setTimeout(()=>l.style.boxShadow='',1800)},120);break}
   case 'close':closeSheet();break;
   case 'launch':sLaunch(k);break;
@@ -838,6 +838,8 @@ document.addEventListener('input',e=>{
  if(el.id==='w-nk')$('#w-npw').hidden=el.value!=='parc';
  if(el.id==='l-more')$('#l-wrap').hidden=!el.checked;
  if(el.id==='b-p')$('#b-pw').hidden=!el.checked;
+ if(el.id==='b-fx')$('#b-v').checked=!el.checked;
+ if(el.id==='b-v')$('#b-fx').checked=!el.checked;
  if(el.id==='s-gon')$('#s-gw').hidden=!el.checked;
  if(el.id==='s-ron')$('#s-rw').hidden=!el.checked;
  if(el.id==='s-snd'){try{localStorage.setItem('md-snd',el.checked?'1':'0')}catch(e){}if(el.checked)party()}
