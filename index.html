@@ -535,7 +535,8 @@ function vMes(){
 function vContas(){
  const t=today(),mk=mView||mkOf(t),M=S.months[mk];
  const nav=`<div class="mnav"><button class="ib" data-act="mprev" aria-label="Mês anterior">${I.left}</button><h2>Contas de ${mName(mk)}</h2><button class="ib" data-act="mnext" aria-label="Próximo mês">${I.right}</button></div>`;
- if(!M)return nav+`<div class="card empty"><p class="mut">Este mês ainda não foi planejado.</p><button class="btn acc" data-act="plan" data-mk="${mk}">Planejar ${mName(mk)}</button></div>`+tplCard();
+ if(!M){const pb=buildBills(mk),pt=pb.reduce((a,b)=>a+(+b.amount||0),0),pn=pb.filter(b=>b.amount==null||b.amount==='').length;
+  return nav+`<div class="card empty"><p class="mut">Este mês ainda não foi planejado.</p>${pt?`<p style="margin:0 0 12px">Previsão das contas: <b>${brl(pt)}</b>${pn?`<br><span class="sm mut">+ ${pn} fatura${pn>1?'s':''} sem valor ainda</span>`:''}</p>`:''}<button class="btn acc" data-act="plan" data-mk="${mk}">Planejar ${mName(mk)}</button></div>`+tplCard()}
  const bills=(M.bills||[]).map((b,i)=>({...b,i})).sort((a,b)=>a.day-b.day);
  const on=bills.filter(b=>b.on!==false),tot=on.reduce((a,b)=>a+(+b.amount||0),0),pend=on.filter(b=>b.amount==null||b.amount==='').length;
  const P=plan(mk);
@@ -548,7 +549,10 @@ function vContas(){
  <button class="btn w" data-act="plan" data-mk="${mk}">Refazer o planejamento de ${mName(mk)}</button>`+tplCard();
 }
 function tplCard(){
- return `<details class="card" style="margin-top:12px"><summary>Contas padrão <span class="mut sm">· vêm prontas todo mês</span></summary>${[...S.tpl].map((b,i)=>({...b,i})).sort((a,b)=>a.day-b.day).map(b=>`<button class="li" data-act="etpl" data-i="${b.i}"><div class="dday"><div><b>${b.day}</b></div></div><div class="nm">${esc(b.name)}<small>${b.inst?`parcelada · ${b.inst.n} de ${b.inst.t} em ${mName(b.inst.first)}`:b.v?'variável':'fixa'}</small></div><div class="v">${b.amount==null?'<span class="pill">a preencher</span>':brl(+b.amount,true)}</div></button>`).join('')}<button class="btn w" style="margin-top:12px" data-act="etpl" data-i="-1">${I.plus} Nova conta padrão</button></details>`;
+ const fx=S.tpl.filter(b=>!b.v&&b.amount!=null&&b.amount!==''),vr=S.tpl.filter(b=>b.v&&b.amount!=null&&b.amount!==''),sv=S.tpl.filter(b=>b.amount==null||b.amount==='').length;
+ const fxT=fx.reduce((a,b)=>a+(+b.amount||0),0),vrT=vr.reduce((a,b)=>a+(+b.amount||0),0);
+ return `<details class="card" style="margin-top:12px"><summary>Contas padrão <span class="mut sm">· ${brl(fxT)} fixo por mês</span></summary>
+ <div style="margin:10px 0 4px"><div class="sumr"><span>Contas fixas (${fx.length})</span><b>${brl(fxT,true)}</b></div>${vr.length?`<div class="sumr"><span>Variáveis, valor estimado (${vr.length})</span><b>${brl(vrT,true)}</b></div>`:''}<div class="sumr t"><span>Total previsto</span><b>${brl(fxT+vrT,true)}</b></div>${sv?`<p class="sm mut" style="margin:6px 2px 0">+ ${sv} fatura${sv>1?'s':''} sem valor (preenchida${sv>1?'s':''} todo mês)</p>`:''}</div>${[...S.tpl].map((b,i)=>({...b,i})).sort((a,b)=>a.day-b.day).map(b=>`<button class="li" data-act="etpl" data-i="${b.i}"><div class="dday"><div><b>${b.day}</b></div></div><div class="nm">${esc(b.name)}<small>${b.inst?`parcelada · ${b.inst.n} de ${b.inst.t} em ${mName(b.inst.first)}`:b.v?'variável':'fixa'}</small></div><div class="v">${b.amount==null?'<span class="pill">a preencher</span>':brl(+b.amount,true)}</div></button>`).join('')}<button class="btn w" style="margin-top:12px" data-act="etpl" data-i="-1">${I.plus} Nova conta padrão</button></details>`;
 }
 
 function vResumo(){
@@ -665,7 +669,7 @@ function sSettings(){
  <div class="two" style="margin-top:14px"><button class="btn" data-act="imp">Importar dados</button>${USER?`<button class="btn" data-act="logout">Sair</button>`:'<span></span>'}</div>
  ${USER?`<p class="sm mut" style="margin:8px 2px 0">Conectado como ${esc(USER.email)}</p>`:''}
  ${mode!=='db'&&SB?`<button class="btn acc w" style="margin-top:10px" data-act="retry">Tentar de novo</button>`:''}
- <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 6</p>
+ <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 7</p>
  <p class="foot">${mode==='db'?'Dados salvos online: vocês dois veem as mesmas informações.':mode==='local'?'Os dados estão salvos só neste aparelho.':'Conectando…'}</p>`);
 }
 /* conta (mês ou padrão) */
