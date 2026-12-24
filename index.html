@@ -434,8 +434,23 @@ function render(){
  if(view==='inicio'&&!cur&&mode!=='wait'){const mk=mkOf(t),P=plan(mk);if(P&&!P.after&&P.T>0&&P.Ee>=P.T&&P.F.some(k=>k>t)&&!CELE[mk]){CELE[mk]=1;setTimeout(()=>{if(!cur)sCele(mk)},400)}}
 }
 const CELE={};
+function party(){
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const cv=document.createElement('canvas');cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90';document.body.appendChild(cv);
+  const dpr=devicePixelRatio||1,W=innerWidth,H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext('2d');x.scale(dpr,dpr);
+  const cols=['#E8E8E6','#BDBFC3','#7FD1A8','#8EC5FF','#F4A6C0','#C9B6FF','#FFFFFF'];
+  const ps=[...Array(160)].map((_,i)=>{const L=i%2===0;return{x:L?-10:W+10,y:H*0.62,vx:(L?1:-1)*(4+Math.random()*7),vy:-(9+Math.random()*9),w:6+Math.random()*6,h:8+Math.random()*8,r:Math.random()*6,vr:(Math.random()-.5)*.35,c:cols[i%cols.length],s:Math.random()*Math.PI}});
+  const t0=performance.now();const fr=now=>{const t=now-t0;x.clearRect(0,0,W,H);
+   for(const p of ps){p.vy+=.32;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.s+=.12;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.scale(1,Math.cos(p.s));x.globalAlpha=Math.max(0,1-t/3200);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()}
+   if(t<3300)requestAnimationFrame(fr);else cv.remove()};requestAnimationFrame(fr)}
+ let snd=true;try{snd=localStorage.getItem('md-snd')!=='0'}catch(e){}
+ if(snd)try{const A=window.AudioContext||window.webkitAudioContext,ac=new A(),t=ac.currentTime+.02;
+  [[523.25,0],[659.25,.11],[783.99,.22],[1046.5,.34]].forEach(([f,d],i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=i===3?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.22,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+(i===3?.9:.35));o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+1)});
+  setTimeout(()=>ac.close(),1600)}catch(e){}
+ try{navigator.vibrate?.([30,40,30])}catch(e){}
+}
 function sCele(mk){
- const P=plan(mk);if(!P)return;const nm=mkAdd(mk,1),sur=Math.max(0,P.Ee-P.T);
+ const P=plan(mk);if(!P)return;const nm=mkAdd(mk,1),sur=Math.max(0,P.Ee-P.T);setTimeout(party,300);
  openSheet('cele',mk,shHead('')+`<div style="text-align:center;margin-top:-18px"><div style="font-size:46px;line-height:1">🎉</div><h2 style="margin:10px 0 6px;font-size:26px">Parabéns!</h2><p class="mut" style="margin:0 0 4px">As contas de ${mName(mk)} estão garantidas${sur>=1?` e já sobraram <b style="color:var(--ink)">${brl(sur)}</b>`:''}. E agora, o que fazer até o fim do mês?</p></div>
  <button class="btn acc w" style="min-height:56px;margin-top:18px;font-size:16px" data-act="after" data-v="next" data-mk="${mk}">Adiantar as contas de ${mName(nm)}</button>
  <p class="sm mut" style="margin:6px 2px 12px">O que ele fizer a mais já abate na meta de ${mName(nm)}.</p>
@@ -593,6 +608,7 @@ function lsave(k){
  for(const [kk,oo] of list){const r=S.days[kk]||{};if(kk===t&&r.target==null){const P=plan(mkOf(t),true);if(P&&P.tg[kk]!=null)oo.target=up5(P.tg[kk])}}
  DR={};closeSheet();list.forEach(([kk,oo])=>setDay(kk,oo));
  const tg=o.target;
+ if(tg&&e>=tg)setTimeout(party,250);
  if(list.length>1)toast('Os dois dias foram salvos. Metas recalculadas.');
  else if(tg&&e>=tg)toast(e>tg*1.15?'Rendeu bem! Os próximos dias ficaram mais leves.':'Meta de hoje batida!');
  else if(tg)toast('Salvo. Faltaram '+brl(tg-e)+', o app já dividiu pelos próximos dias.');
@@ -636,6 +652,7 @@ function sSettings(){
  openSheet('settings',null,shHead('Ajustes')+`<h3 style="margin-top:4px">Custos do carro por dia trabalhado</h3>
  <label class="tog"><input type="checkbox" id="s-gon" ${c.gasOn!==false?'checked':''}> Quero contar a gasolina na meta</label>
  <div id="s-gw" ${c.gasOn!==false?'':'hidden'}>${money('s-gas','Gasolina por dia',c.gas)}<p class="sm mut" style="margin:-6px 2px 8px">R$ 2.500 por mês dá cerca de R$ 85 por dia trabalhado.</p></div>
+ <label class="tog"><input type="checkbox" id="s-snd" ${(()=>{try{return localStorage.getItem('md-snd')!=='0'}catch(e){return true}})()?'checked':''}> Som quando bater a meta</label>
  <label class="tog"><input type="checkbox" id="s-ron" ${c.resOn!==false?'checked':''}> Quero separar uma reserva para manutenção</label>
  <div id="s-rw" ${c.resOn!==false?'':'hidden'}>${money('s-res','Reserva por dia (óleo, pneu, revisão)',c.res)}${c.gasSet?'':'<p class="sm" style="margin:-6px 2px 8px"><span class="pill">valor provisório</span></p>'}</div>
  <h3 style="margin-top:18px">Quando o dia vira</h3><p class="sm mut" style="margin:-4px 0 8px">O que ele roda de madrugada conta no dia anterior até este horário.</p>
@@ -647,7 +664,7 @@ function sSettings(){
  <div class="two" style="margin-top:14px"><button class="btn" data-act="imp">Importar dados</button>${USER?`<button class="btn" data-act="logout">Sair</button>`:'<span></span>'}</div>
  ${USER?`<p class="sm mut" style="margin:8px 2px 0">Conectado como ${esc(USER.email)}</p>`:''}
  ${mode!=='db'&&SB?`<button class="btn acc w" style="margin-top:10px" data-act="retry">Tentar de novo</button>`:''}
- <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 3</p>
+ <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 4</p>
  <p class="foot">${mode==='db'?'Dados salvos online: vocês dois veem as mesmas informações.':mode==='local'?'Os dados estão salvos só neste aparelho.':'Conectando…'}</p>`);
 }
 /* conta (mês ou padrão) */
@@ -815,6 +832,7 @@ document.addEventListener('input',e=>{
  if(el.id==='b-p')$('#b-pw').hidden=!el.checked;
  if(el.id==='s-gon')$('#s-gw').hidden=!el.checked;
  if(el.id==='s-ron')$('#s-rw').hidden=!el.checked;
+ if(el.id==='s-snd'){try{localStorage.setItem('md-snd',el.checked?'1':'0')}catch(e){}if(el.checked)party()}
  if((el.id==='w-gon'||el.id==='w-ron')&&W){W.saved=$('#w-sv')?.value??W.saved;saveCfg(el.id==='w-gon'?{gasOn:el.checked}:{resOn:el.checked});drawPlan()}
  if(el.id&&el.id.startsWith('l-')&&$('#l-tot')){const m=$('#l-more').checked;$('#l-tot').textContent=brl((val('l-u')||0)+(val('l-n')||0)+(m?(val('l-tip')||0)+(val('l-side')||0):0),true)}
 });
@@ -851,7 +869,17 @@ function boot(){
  if(!window.supabase||!C||!C.url){mode='local';render();setTimeout(maybeAsk,400);return}
  SB=supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'md-auth'}});
  const L=$('#login'),err=m=>$('#lg-err').textContent=m||'';
- $('#lform').addEventListener('submit',async e=>{e.preventDefault();err('');const {error}=await SB.auth.signInWithPassword({email:$('#lg-e').value.trim(),password:$('#lg-p').value});if(error)err(/invalid/i.test(error.message)?'E-mail ou senha incorretos.':'Não foi possível entrar. Confira a internet.')});
+ $('#lform').addEventListener('submit',async e=>{e.preventDefault();err('');const em=$('#lg-e').value.trim(),pw=$('#lg-p').value;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){err('Esse e-mail não parece certo. Confira se digitou direitinho.');return}
+  if(!pw){err('Digite a senha.');return}
+  const {error}=await SB.auth.signInWithPassword({email:em,password:pw});if(!error)return;
+  const m=String(error.message||''),st=error.status;
+  if(/invalid login|invalid_credentials/i.test(m+' '+(error.code||''))){
+   let ex=null;try{const r=await SB.rpc('email_existe',{e:em});if(!r.error)ex=!!r.data}catch(x){}
+   err(ex===false?'Esse e-mail não está cadastrado.':ex===true?'Senha incorreta.':'E-mail ou senha incorretos.')}
+  else if(/not confirmed/i.test(m))err('Esse e-mail ainda não foi confirmado no Supabase.');
+  else if(st===429||/rate|too many/i.test(m))err('Muitas tentativas. Espere um minutinho e tente de novo.');
+  else err('Não foi possível entrar. Confira a internet.')});
  $('#lg-reset').addEventListener('click',async()=>{const e=$('#lg-e').value.trim();if(!e){err('Digite o seu e-mail acima.');return}const {error}=await SB.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});if(error)err('Não foi possível enviar. Tente de novo em alguns minutos.');else{err('');toast('Enviamos um e-mail para trocar a senha.')}});
  SB.auth.onAuthStateChange((ev,ses)=>{
   if(ev==='PASSWORD_RECOVERY'){setTimeout(async()=>{const pw=prompt('Digite a nova senha (mínimo 6 caracteres):');if(pw&&pw.length>=6){const {error}=await SB.auth.updateUser({password:pw});toast(error?'Não foi possível trocar a senha.':'Senha trocada!')}},300)}

@@ -14,3 +14,10 @@ drop policy if exists "so os dois" on public.docs;
 create policy "so os dois" on public.docs for all to authenticated
   using (true) with check (true);
 alter publication supabase_realtime add table public.docs;
+
+-- Para a tela de login dizer se o erro foi no e-mail ou na senha.
+create or replace function public.email_existe(e text) returns boolean
+language sql security definer set search_path = '' stable as $$
+  select exists (select 1 from auth.users where lower(email) = lower(trim(e)));
+$$;
+grant execute on function public.email_existe(text) to anon, authenticated;
