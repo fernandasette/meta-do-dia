@@ -151,7 +151,7 @@ nav button.on{background:#EEECE7;color:#1F2328}
 .money{position:relative}.money:before{content:"R$";position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--mut);font-weight:700;font-size:16px}
 .money .inp{padding-left:48px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.tog{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;border-radius:16px;border:1px dashed var(--line);background:transparent;padding:0 16px;font-weight:700;margin:6px 0}
+.tog{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;border-radius:16px;border:1px solid var(--line);background:transparent;padding:0 16px;font-weight:700;margin:6px 0}
 .tog input{width:22px;height:22px;accent-color:var(--acc)}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{flex:1;min-height:44px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px;padding:0 12px}
@@ -670,7 +670,7 @@ function sSettings(){
  <div class="two" style="margin-top:14px"><button class="btn" data-act="imp">Importar dados</button>${USER?`<button class="btn" data-act="logout">Sair</button>`:'<span></span>'}</div>
  ${USER?`<p class="sm mut" style="margin:8px 2px 0">Conectado como ${esc(USER.email)}</p>`:''}
  ${mode!=='db'&&SB?`<button class="btn acc w" style="margin-top:10px" data-act="retry">Tentar de novo</button>`:''}
- <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 8</p>
+ <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 9</p>
  <p class="foot">${mode==='db'?'Dados salvos online: vocês dois veem as mesmas informações.':mode==='local'?'Os dados estão salvos só neste aparelho.':'Conectando…'}</p>`);
 }
 /* conta (mês ou padrão) */
