@@ -646,6 +646,8 @@ function sSettings(){
  <button class="btn acc w" style="min-height:52px" data-act="ssave">${I.check} Salvar ajustes</button>
  <div class="two" style="margin-top:14px"><button class="btn" data-act="imp">Importar dados</button>${USER?`<button class="btn" data-act="logout">Sair</button>`:'<span></span>'}</div>
  ${USER?`<p class="sm mut" style="margin:8px 2px 0">Conectado como ${esc(USER.email)}</p>`:''}
+ ${mode!=='db'&&SB?`<button class="btn acc w" style="margin-top:10px" data-act="retry">Tentar de novo</button>`:''}
+ <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 1</p>
  <p class="foot">${mode==='db'?'Dados salvos online: vocês dois veem as mesmas informações.':mode==='local'?'Os dados estão salvos só neste aparelho.':'Conectando…'}</p>`);
 }
 /* conta (mês ou padrão) */
@@ -762,6 +764,7 @@ document.addEventListener('click',e=>{
   case 'export':{const j=JSON.stringify({v:1,cfg:S.cfg,tpl:S.tpl,months:S.months,days:S.days,extras:S.extras});
    openSheet('export',null,shHead('Copiar dados')+`<p class="mut" style="margin:0 0 10px">Copie tudo abaixo e cole no site novo, em “Trazer os dados”.</p><textarea id="ex-t" readonly style="width:100%;min-height:150px;font:12px/1.4 ui-monospace,monospace;border-radius:14px;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-sizing:border-box">${esc(j)}</textarea><button class="btn acc w" style="min-height:54px;font-size:17px;margin-top:12px" data-act="excopy">Copiar</button>`);break}
   case 'excopy':{const t=$('#ex-t');const j=t.value;(navigator.clipboard?.writeText(j)||Promise.reject()).then(()=>toast('Copiado! Agora cole no site.')).catch(()=>{t.focus();t.select();t.setSelectionRange(0,j.length);try{document.execCommand('copy');toast('Copiado! Agora cole no site.')}catch(e){toast('Toque e segure no texto e escolha Copiar.')}});break}
+  case 'retry':closeSheet();loadAll().then(()=>{mode='db';animNext=true;render();toast('Dados carregados!')}).catch(e=>toast('Ainda não deu: '+(e?.message||e?.code||'sem conexão')));break;
   case 'impgo':doImport();break;
   case 'imp':sImport();break;
   case 'logout':if(SB)SB.auth.signOut().then(()=>{try{localStorage.removeItem('md-data')}catch(e){}location.reload()});break;
@@ -855,12 +858,15 @@ async function listen(){
  db={doc:p=>{const [c,id]=p.split('/');return{
   set:o=>SB.from('docs').upsert({col:c,id,data:o,updated_at:new Date().toISOString()}).then(r=>{if(r.error)throw r.error}),
   delete:()=>SB.from('docs').delete().eq('col',c).eq('id',id).then(r=>{if(r.error)throw r.error})}}};
- try{await loadAll();mode='db';animNext=true;render()}catch(e){mode='local';render();toast('Não consegui ler os dados: '+(e?.message||e?.code||'sem conexão'));return}
+ let ok=false,last=null;
+ for(let i=0;i<4&&!ok;i++){try{await loadAll();ok=true}catch(e){last=e;console.error(e);await new Promise(r=>setTimeout(r,1500*(i+1)))}}
+ if(!ok){mode='local';render();toast('Não consegui ler os dados: '+(last?.message||last?.code||'sem conexão')+'. Toque em Ajustes → Tentar de novo.');}
+ else{mode='db';animNext=true;render()}
  SB.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},pl=>{
   if(pl.eventType==='DELETE'){const o=pl.old||{};if(o.col&&S[o.col])delete S[o.col][o.id]}
   else{const n=pl.new;applyRow(n.col,n.id,n.data)}
   mirror();render()}).subscribe();
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadAll().then(render).catch(()=>{})});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadAll().then(()=>{mode='db';render()}).catch(()=>{})});
  ready.months=true;
  setTimeout(()=>{if(!cfgExists&&!Object.keys(S.months).length&&!cur)sImport();else maybeAsk()},500);
 }
