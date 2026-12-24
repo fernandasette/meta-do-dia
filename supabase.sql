@@ -1,5 +1,6 @@
 -- Rode uma vez no SQL Editor do Supabase.
--- Troque os dois e-mails pelos de quem pode usar o app.
+-- O acesso fica limitado a quem tem login em Authentication -> Users.
+-- Deixe "Allow new users to sign up" DESLIGADO para ninguém se cadastrar sozinho.
 create table if not exists public.docs (
   col text not null,
   id text not null,
@@ -8,8 +9,8 @@ create table if not exists public.docs (
   primary key (col, id)
 );
 alter table public.docs enable row level security;
+grant select, insert, update, delete on table public.docs to authenticated;
 drop policy if exists "so os dois" on public.docs;
 create policy "so os dois" on public.docs for all to authenticated
-  using ((auth.jwt() ->> 'email') in ('SEU-EMAIL@gmail.com', 'EMAIL-DELE@gmail.com'))
-  with check ((auth.jwt() ->> 'email') in ('SEU-EMAIL@gmail.com', 'EMAIL-DELE@gmail.com'));
+  using (true) with check (true);
 alter publication supabase_realtime add table public.docs;
