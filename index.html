@@ -402,7 +402,7 @@ function put(path,obj){
  if(col==='app'){if(id==='config')S.cfg={...CFG0,...obj};else S.tpl=obj.list}
  else S[col][id]=obj;
  mirror();render();
- if(db){q[path]=(q[path]||Promise.resolve()).then(()=>db.doc(path).set(obj)).catch(e=>toast('Não foi possível salvar. Tente de novo.'))}
+ if(db){q[path]=(q[path]||Promise.resolve()).then(()=>db.doc(path).set(obj)).catch(e=>{console.error(e);toast('Não salvou no banco: '+(e?.message||e?.code||'erro desconhecido'))})}
 }
 function del(path){
  const [col,id]=path.split('/');delete S[col][id];mirror();render();
@@ -855,7 +855,7 @@ async function listen(){
  db={doc:p=>{const [c,id]=p.split('/');return{
   set:o=>SB.from('docs').upsert({col:c,id,data:o,updated_at:new Date().toISOString()}).then(r=>{if(r.error)throw r.error}),
   delete:()=>SB.from('docs').delete().eq('col',c).eq('id',id).then(r=>{if(r.error)throw r.error})}}};
- try{await loadAll();mode='db';animNext=true;render()}catch(e){mode='local';render();toast('Sem conexão com os dados. Confira a internet.');return}
+ try{await loadAll();mode='db';animNext=true;render()}catch(e){mode='local';render();toast('Não consegui ler os dados: '+(e?.message||e?.code||'sem conexão'));return}
  SB.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},pl=>{
   if(pl.eventType==='DELETE'){const o=pl.old||{};if(o.col&&S[o.col])delete S[o.col][o.id]}
   else{const n=pl.new;applyRow(n.col,n.id,n.data)}
