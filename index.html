@@ -216,6 +216,7 @@ nav button.on{background:linear-gradient(180deg,#F4F4F2,#D2D2D0);color:#1C1D20}
 .sumr.t{border-top-color:var(--ink)}
 .login{position:fixed;inset:0;z-index:80;background:linear-gradient(180deg,var(--bg),var(--bg2));display:flex;align-items:center;justify-content:center;padding:24px}
 .login[hidden]{display:none}
+[hidden]{display:none!important}
 .login .box{width:100%;max-width:380px}
 .login h1{font:800 30px/1.1 var(--sans);letter-spacing:-.6px;margin:14px 0 6px}
 .login .err{color:var(--bad);font-weight:600;font-size:14px;min-height:20px;margin:6px 2px}
@@ -669,7 +670,7 @@ function sSettings(){
  <div class="two" style="margin-top:14px"><button class="btn" data-act="imp">Importar dados</button>${USER?`<button class="btn" data-act="logout">Sair</button>`:'<span></span>'}</div>
  ${USER?`<p class="sm mut" style="margin:8px 2px 0">Conectado como ${esc(USER.email)}</p>`:''}
  ${mode!=='db'&&SB?`<button class="btn acc w" style="margin-top:10px" data-act="retry">Tentar de novo</button>`:''}
- <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 7</p>
+ <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 8</p>
  <p class="foot">${mode==='db'?'Dados salvos online: vocês dois veem as mesmas informações.':mode==='local'?'Os dados estão salvos só neste aparelho.':'Conectando…'}</p>`);
 }
 /* conta (mês ou padrão) */
@@ -678,7 +679,7 @@ function sBill(kind,i,mk){
  openSheet('bill',{kind,i,mk},shHead(i>=0?'Editar conta':'Nova conta')+`<label class="fl"><span>Nome</span><input class="inp s" id="b-name" value="${esc(b.name)}" placeholder="Ex.: IPVA"></label>
  <div class="two"><label class="fl"><span>Dia do vencimento</span><input class="inp s" id="b-day" type="number" min="1" max="31" inputmode="numeric" value="${esc(b.day)}"></label>${money('b-amt','Valor',b.amount,'a preencher')}</div>
  ${isT?`<label class="tog"><input type="checkbox" id="b-v" ${b.v?'checked':''}> Valor muda todo mês (fatura)</label>
- <label class="tog"><input type="checkbox" id="b-p" ${b.inst?'checked':''}> É parcelada</label><div class="two" id="b-pw" ${b.inst?'':'hidden'}><label class="fl"><span>Parcela no 1º mês</span><input class="inp s" id="b-pn" type="number" min="1" value="${esc(b.inst?.n||1)}"></label><label class="fl"><span>Total de parcelas</span><input class="inp s" id="b-pt" type="number" min="1" value="${esc(b.inst?.t||3)}"></label></div>`
+ <label class="tog"><input type="checkbox" id="b-p" ${b.inst?'checked':''}> É parcelada</label><div class="two" id="b-pw" ${b.inst?'':'hidden'}><label class="fl"><span>Qual parcela vence em ${mName(b.inst?.first||mkAdd(mkOf(today()),1))}?</span><input class="inp s" id="b-pn" type="number" min="1" value="${esc(b.inst?.n||1)}"></label><label class="fl"><span>Total de parcelas</span><input class="inp s" id="b-pt" type="number" min="1" value="${esc(b.inst?.t||3)}"></label></div>`
  :`${i<0?`<label class="fl"><span>Repetir?</span><select class="inp s" id="b-kind"><option value="mes">Só este mês</option><option value="sempre">Todo mês (vira conta padrão)</option></select></label>`:`<label class="tog"><input type="checkbox" id="b-on" ${b.on!==false?'checked':''}> Entra nas contas deste mês</label>`}`}
  <button class="btn acc w" style="min-height:52px;margin-top:8px" data-act="bsave">${I.check} Salvar</button>${i>=0?`<button class="btn dang w" style="margin-top:10px" data-act="bdel">${isT?'Apagar conta padrão':'Tirar deste mês'}</button>`:''}`);
 }
