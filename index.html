@@ -248,9 +248,7 @@ nav button.on{background:linear-gradient(180deg,#F4F4F2,#D2D2D0);color:#1C1D20}
  <button class="btn acc w" style="min-height:54px;font-size:17px" type="submit">Entrar</button>
  <button class="btn w" style="margin-top:10px;background:transparent;box-shadow:none;border:0" type="button" id="lg-reset">Esqueci a senha</button>
 </form></div>
-<script src="vendor/firebase-app-compat.js"></script>
-<script src="vendor/firebase-auth-compat.js"></script>
-<script src="vendor/firebase-firestore-compat.js"></script>
+<script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
 
 <script>
@@ -624,8 +622,8 @@ function sSettings(){
  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">${[1,2,3,4,5,6,0].map(i=>`<label class="fl" style="margin:0"><span style="font-size:13px;text-transform:capitalize">${DOW[i].slice(0,3)}</span><input class="inp s" id="s-w${i}" inputmode="decimal" value="${esc(inV(c.w[i]))}"></label>`).join('')}</div>
  <div class="two" style="margin-top:8px"><label class="fl"><span>Dia forte (×)</span><input class="inp s" id="s-sm" inputmode="decimal" value="${esc(inV(c.sm))}"></label><label class="fl"><span>Dia fraco (×)</span><input class="inp s" id="s-wm" inputmode="decimal" value="${esc(inV(c.wm))}"></label></div>
  <button class="btn acc w" style="min-height:52px" data-act="ssave">${I.check} Salvar ajustes</button>
- <div class="two" style="margin-top:14px"><button class="btn" data-act="imp">Importar dados</button>${AUTH?.currentUser?`<button class="btn" data-act="logout">Sair</button>`:'<span></span>'}</div>
- ${AUTH?.currentUser?`<p class="sm mut" style="margin:8px 2px 0">Conectado como ${esc(AUTH.currentUser.email)}</p>`:''}
+ <div class="two" style="margin-top:14px"><button class="btn" data-act="imp">Importar dados</button>${USER?`<button class="btn" data-act="logout">Sair</button>`:'<span></span>'}</div>
+ ${USER?`<p class="sm mut" style="margin:8px 2px 0">Conectado como ${esc(USER.email)}</p>`:''}
  <p class="foot">${mode==='db'?'Dados salvos online: vocês dois veem as mesmas informações.':mode==='local'?'Os dados estão salvos só neste aparelho.':'Conectando…'}</p>`);
 }
 /* conta (mês ou padrão) */
@@ -739,9 +737,12 @@ document.addEventListener('click',e=>{
   case 'ldel':setDay(k,{sp:S.days[k]?.sp});closeSheet();toast('Lançamento apagado.');break;
   case 'offday':offday(k);break;
   case 'day':sDay(k);break;
+  case 'export':{const j=JSON.stringify({v:1,cfg:S.cfg,tpl:S.tpl,months:S.months,days:S.days,extras:S.extras});
+   openSheet('export',null,shHead('Copiar dados')+`<p class="mut" style="margin:0 0 10px">Copie tudo abaixo e cole no site novo, em “Trazer os dados”.</p><textarea id="ex-t" readonly style="width:100%;min-height:150px;font:12px/1.4 ui-monospace,monospace;border-radius:14px;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-sizing:border-box">${esc(j)}</textarea><button class="btn acc w" style="min-height:54px;font-size:17px;margin-top:12px" data-act="excopy">Copiar</button>`);break}
+  case 'excopy':{const t=$('#ex-t');const j=t.value;(navigator.clipboard?.writeText(j)||Promise.reject()).then(()=>toast('Copiado! Agora cole no site.')).catch(()=>{t.focus();t.select();t.setSelectionRange(0,j.length);try{document.execCommand('copy');toast('Copiado! Agora cole no site.')}catch(e){toast('Toque e segure no texto e escolha Copiar.')}});break}
   case 'impgo':doImport();break;
   case 'imp':sImport();break;
-  case 'logout':if(AUTH)AUTH.signOut().then(()=>{try{localStorage.removeItem('md-data')}catch(e){}location.reload()});break;
+  case 'logout':if(SB)SB.auth.signOut().then(()=>{try{localStorage.removeItem('md-data')}catch(e){}location.reload()});break;
   case 'cele':sCele(b.dataset.mk);break;
   case 'aftres':$('#c-res').hidden=false;$('#c-amt').focus();break;
   case 'after':{const mk=b.dataset.mk,v=b.dataset.v,M=clone(S.months[mk]),P=plan(mk);
@@ -802,27 +803,44 @@ function maybeAsk(){
  if(asked||cur)return;const mk=mkOf(today());
  if(!S.months[mk]){asked=true;openPlan(mk)}
 }
-let cfgExists=false,AUTH=null;
+let cfgExists=false,SB=null,USER=null;
+function applyRow(c,id,data){
+ if(c==='app'){if(id==='config'){cfgExists=true;S.cfg={...CFG0,...data}}else if(id==='bills'&&Array.isArray(data?.list))S.tpl=clone(data.list)}
+ else if(['months','days','extras'].includes(c))S[c][id]=clone(data);
+}
+async function loadAll(){
+ const {data,error}=await SB.from('docs').select('col,id,data');
+ if(error)throw error;
+ S.months={};S.days={};S.extras={};cfgExists=false;S.cfg={...CFG0};S.tpl=clone(DEFAULT_TPL);
+ data.forEach(r=>applyRow(r.col,r.id,r.data));mirror();
+}
 function boot(){
  render();
- const C=window.FB_CFG;
- if(!window.firebase||!C||!C.apiKey){mode='local';render();setTimeout(maybeAsk,400);return}
- firebase.initializeApp(C);AUTH=firebase.auth();const fdb=firebase.firestore();
- fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+ const C=window.SB_CFG;
+ if(!window.supabase||!C||!C.url){mode='local';render();setTimeout(maybeAsk,400);return}
+ SB=supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'md-auth'}});
  const L=$('#login'),err=m=>$('#lg-err').textContent=m||'';
- $('#lform').addEventListener('submit',async e=>{e.preventDefault();err('');try{await AUTH.signInWithEmailAndPassword($('#lg-e').value.trim(),$('#lg-p').value)}catch(x){err(/password|credential|user/i.test(x.code||'')?'E-mail ou senha incorretos.':'Não foi possível entrar. Confira a internet.')}});
- $('#lg-reset').addEventListener('click',async()=>{const e=$('#lg-e').value.trim();if(!e){err('Digite o seu e-mail acima.');return}try{await AUTH.sendPasswordResetEmail(e);err('');toast('Enviamos um e-mail para trocar a senha.')}catch(x){err('Não foi possível enviar. Confira o e-mail.')}});
- AUTH.onAuthStateChanged(u=>{if(!u){L.hidden=false;mode='wait';render();return}L.hidden=true;if(!db){db=fdb;listen()}});
+ $('#lform').addEventListener('submit',async e=>{e.preventDefault();err('');const {error}=await SB.auth.signInWithPassword({email:$('#lg-e').value.trim(),password:$('#lg-p').value});if(error)err(/invalid/i.test(error.message)?'E-mail ou senha incorretos.':'Não foi possível entrar. Confira a internet.')});
+ $('#lg-reset').addEventListener('click',async()=>{const e=$('#lg-e').value.trim();if(!e){err('Digite o seu e-mail acima.');return}const {error}=await SB.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});if(error)err('Não foi possível enviar. Tente de novo em alguns minutos.');else{err('');toast('Enviamos um e-mail para trocar a senha.')}});
+ SB.auth.onAuthStateChange((ev,ses)=>{
+  if(ev==='PASSWORD_RECOVERY'){setTimeout(async()=>{const pw=prompt('Digite a nova senha (mínimo 6 caracteres):');if(pw&&pw.length>=6){const {error}=await SB.auth.updateUser({password:pw});toast(error?'Não foi possível trocar a senha.':'Senha trocada!')}},300)}
+  const u=ses?.user||null;
+  if(!u){USER=null;L.hidden=false;mode='wait';render();return}
+  L.hidden=true;if(!USER){USER=u;setTimeout(listen,0)}
+ });
 }
-function listen(){
- let to=setTimeout(()=>{if(mode==='wait'){mode='local';render()}},15000);
- const done=()=>{clearTimeout(to);if(mode!=='db'){mode='db';render()}};
- const err=e=>{clearTimeout(to);if(e&&e.code==='permission-denied'){toast('Este e-mail não tem acesso aos dados.');}if(mode==='wait')mode='local';render()};
- db.doc('app/config').onSnapshot(s=>{cfgExists=s.exists;S.cfg={...CFG0,...(s.exists?s.data():{})};if(!s.metadata.fromCache)done();mirror();render()},err);
- db.doc('app/bills').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().list))S.tpl=clone(s.data().list);else if(!s.metadata.fromCache)S.tpl=clone(DEFAULT_TPL);mirror();render()},err);
- const coll=(name,cb)=>db.collection(name).onSnapshot(qs=>{const o={};qs.docs.forEach(d=>o[d.id]=clone(d.data()));S[name]=o;mirror();render();if(!qs.metadata.fromCache)cb&&cb()},err);
- coll('months',()=>{ready.months=true;done();setTimeout(()=>{if(!cfgExists&&!Object.keys(S.months).length&&!cur)sImport();else maybeAsk()},500)});
- coll('days');coll('extras');
+async function listen(){
+ db={doc:p=>{const [c,id]=p.split('/');return{
+  set:o=>SB.from('docs').upsert({col:c,id,data:o,updated_at:new Date().toISOString()}).then(r=>{if(r.error)throw r.error}),
+  delete:()=>SB.from('docs').delete().eq('col',c).eq('id',id).then(r=>{if(r.error)throw r.error})}}};
+ try{await loadAll();mode='db';render()}catch(e){mode='local';render();toast('Sem conexão com os dados. Confira a internet.');return}
+ SB.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},pl=>{
+  if(pl.eventType==='DELETE'){const o=pl.old||{};if(o.col&&S[o.col])delete S[o.col][o.id]}
+  else{const n=pl.new;applyRow(n.col,n.id,n.data)}
+  mirror();render()}).subscribe();
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadAll().then(render).catch(()=>{})});
+ ready.months=true;
+ setTimeout(()=>{if(!cfgExists&&!Object.keys(S.months).length&&!cur)sImport();else maybeAsk()},500);
 }
 function sImport(){
  openSheet('import',null,shHead('Trazer os dados')+`<p class="mut" style="margin:0 0 10px">No app antigo do Claude, abra Ajustes e toque em <b>“Copiar dados para o site”</b>. Depois cole aqui.</p>

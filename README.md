@@ -5,6 +5,6 @@ faturar por dia para pagar as contas do mês e recalcula os próximos dias a cad
 lançamento.
 
 - Site estático (GitHub Pages), instalável na tela de início do celular.
-- Dados e login pelo Firebase (Firestore + e-mail e senha). O código não guarda
+- Dados e login pelo Supabase (Postgres + e-mail e senha). O código não guarda
   nenhum dado pessoal; tudo fica no banco protegido por regras de acesso.
-- `config.js` tem a configuração pública do projeto Firebase.
+- `config.js` tem o endereço e a chave pública do Supabase; `supabase.sql` cria a tabela e as regras de acesso.
