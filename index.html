@@ -220,6 +220,20 @@ nav button.on{background:linear-gradient(180deg,#F4F4F2,#D2D2D0);color:#1C1D20}
 .login h1{font:800 30px/1.1 var(--sans);letter-spacing:-.6px;margin:14px 0 6px}
 .login .err{color:var(--bad);font-weight:600;font-size:14px;min-height:20px;margin:6px 2px}
 .imp{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace;border-radius:14px;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-sizing:border-box}
+@keyframes grow{from{width:0}}
+.anim .bar i{animation:grow 1.1s cubic-bezier(.2,.8,.2,1) both}
+.anim .brs .r:nth-child(2) .bar i{animation-delay:70ms}
+.anim .brs .r:nth-child(3) .bar i{animation-delay:140ms}
+.anim .brs .r:nth-child(4) .bar i{animation-delay:210ms}
+.anim .brs .r:nth-child(5) .bar i{animation-delay:280ms}
+.anim .brs .r:nth-child(6) .bar i{animation-delay:350ms}
+.anim .brs .r:nth-child(7) .bar i{animation-delay:420ms}
+.anim .brs .r:nth-child(8) .bar i{animation-delay:490ms}
+.anim .brs .r:nth-child(9) .bar i{animation-delay:560ms}
+.anim .brs .r:nth-child(10) .bar i{animation-delay:630ms}
+.anim .brs .r:nth-child(11) .bar i{animation-delay:700ms}
+.anim .brs .r:nth-child(12) .bar i{animation-delay:770ms}
+@media (prefers-reduced-motion:reduce){.anim .bar i{animation:none}}
 </style>
 </head>
 <body>
@@ -401,6 +415,13 @@ const setDay=(k,r)=>{const o={...r};Object.keys(o).forEach(x=>o[x]==null&&delete
 /* ---------- interface ---------- */
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3400)}
 function themeIcon(){const d=document.documentElement.dataset.mode==='dark';$('#themeBtn').innerHTML=d?I.sun:I.moon;$('#themeBtn').setAttribute('aria-label',d?'Mudar para modo claro':'Mudar para modo escuro')}
+let lastView=null,animNext=true,animT;
+function playAnim(){
+ const v=$('#view');v.classList.remove('anim');void v.offsetWidth;v.classList.add('anim');clearTimeout(animT);animT=setTimeout(()=>v.classList.remove('anim'),2200);
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ v.querySelectorAll('.cnt').forEach(el=>{const to=+el.dataset.v||0,f=el.dataset.f==='brl'?x=>brl(x):x=>plain(x),fin=el.textContent;if(to<=0)return;const t0=performance.now(),d=1000;
+  const step=now=>{if(!el.isConnected)return;const k=Math.min(1,(now-t0)/d),e=1-Math.pow(1-k,3);el.textContent=k<1?f(Math.round(to*e)):fin;if(k<1)requestAnimationFrame(step)};el.textContent=f(0);requestAnimationFrame(step)});
+}
 function go(v){view=v;try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}render();scrollTo(0,0)}
 
 function render(){
@@ -409,6 +430,7 @@ function render(){
  const t=today();
  $('#sub').textContent=mode==='wait'?'Conectando…':mode==='local'?'Salvo neste aparelho':`${mName(mkOf(t))[0].toUpperCase()+mName(mkOf(t)).slice(1)} · sincronizado`;
  $('#view').innerHTML=view==='mes'?vMes():view==='contas'?vContas():view==='resumo'?vResumo():vInicio();
+ if(mode!=='wait'&&(view!==lastView||animNext)){lastView=view;animNext=false;playAnim()}
  if(view==='inicio'&&!cur&&mode!=='wait'){const mk=mkOf(t),P=plan(mk);if(P&&!P.after&&P.T>0&&P.Ee>=P.T&&P.F.some(k=>k>t)&&!CELE[mk]){CELE[mk]=1;setTimeout(()=>{if(!cur)sCele(mk)},400)}}
 }
 const CELE={};
@@ -447,13 +469,13 @@ function vInicio(){
  if(r?.off){head=`<div class="hlab">Hoje é folga</div><div class="big" style="font-size:44px">Bom descanso!</div>`;mid=`<span class="chip">A meta foi para os outros dias</span>`}
  else if(r?.ok){const e=earned(r),hr=new Date().getHours(),late=lateNight()||hr>=22;
   const msg=e>=tgt?'Parabéns, você bateu a meta!':late?'Foi quase! Fica tranquilo, o que faltou vai para os outros dias.':'Tá quase lá, você consegue!';
-  head=`<div class="hlab">Hoje você fez</div><div class="big"><small>R$</small>${plain(Math.floor(Math.round(e*100)/100))}${cts(e)}</div><p class="hmsg">${msg}</p>`;mid=`<span class="chip ${e>=tgt?'okc':''}">${e>=tgt?I.check+' Meta batida':'Meta era '+brl(tgt)}${e>=tgt&&tgt?' · era '+brl(tgt):''}</span>`}
- else{head=`<div class="hlab">Meta de hoje</div><div class="big"><small>R$</small>${plain(tgt)}</div>`}
+  head=`<div class="hlab">Hoje você fez</div><div class="big"><small>R$</small><span class="cnt" data-v="${Math.floor(Math.round(e*100)/100)}">${plain(Math.floor(Math.round(e*100)/100))}</span>${cts(e)}</div><p class="hmsg">${msg}</p>`;mid=`<span class="chip ${e>=tgt?'okc':''}">${e>=tgt?I.check+' Meta batida':'Meta era '+brl(tgt)}${e>=tgt&&tgt?' · era '+brl(tgt):''}</span>`}
+ else{head=`<div class="hlab">Meta de hoje</div><div class="big"><small>R$</small><span class="cnt" data-v="${tgt}">${plain(tgt)}</span></div>`}
  if(s==='forte')mid+=`<span class="chip g">${I.star} Dia forte${hn?' · '+esc(hn):''}</span>`;
  if(s==='fraco')mid+=`<span class="chip">Dia fraco</span>`;
  if(P.nx&&!r?.off)mid+=`<span class="chip">${I.cal} Adiantando ${mName(P.nx.mk)}</span>`;
  const nextK=P.F.find(k=>k>t);const nxt=nextK&&(r?.ok||r?.off)?`<div class="row" style="margin-top:14px"><span>Próximo dia de trabalho (${esc(shortDow(nextK))})</span><b>${brl(up5(P.tg[nextK]))}</b></div>`:'';
- const hero=`<section class="hero"><div class="hdate">${esc(longDate(t))}${lateNight()?` · até as ${dayH()}h`:''}</div>${head}<div>${mid}</div>${nxt}<div class="bar"><i style="width:${pct}%"></i></div><div class="row"><span>${mName(mk)[0].toUpperCase()+mName(mk).slice(1)}: <b>${brl(P.Ee)}</b></span><span>meta ${brl(P.T)}</span></div><button class="cta" data-act="launch">${r?.ok?'Editar o dia':'Lançar o dia'}</button></section>`;
+ const hero=`<section class="hero"><div class="hdate">${esc(longDate(t))}${lateNight()?` · até as ${dayH()}h`:''}</div>${head}<div>${mid}</div>${nxt}<div class="bar"><i style="width:${pct}%"></i></div><div class="row"><span>${mName(mk)[0].toUpperCase()+mName(mk).slice(1)}: <b><span class="cnt" data-v="${P.Ee}" data-f="brl">${brl(P.Ee)}</span></b></span><span>meta ${brl(P.T)}</span></div><button class="cta" data-act="launch">${r?.ok?'Editar o dia':'Lançar o dia'}</button></section>`;
 
  const dls=P.dl.filter(x=>!x.end&&x.k>=t).slice(0,3);
  const dlh=dls.length?`<div class="card"><h3>Próximas contas</h3>${dls.map(x=>{const d=parse(x.k),dd=Math.round((d-parse(t))/864e5);const cov=x.need?Math.min(100,P.Ee/x.need*100):100;return `<div class="dl"><div class="dday"><div><b>${d.getDate()}</b><br><small>${esc(shortDow(x.k))}</small></div></div><div><b>${esc(x.names.join(', '))}</b><div class="sm mut">${dd===0?'vence hoje':dd===1?'vence amanhã':'em '+dd+' dias'}</div><div class="bar"><i style="width:${cov}%"></i></div></div><div class="amt">${x.R>0?brl(x.R):'<span style="color:var(--ok)">Garantido</span>'}<small>${x.R>0?'faltam':''}</small></div></div>`}).join('')}</div>`:'';
@@ -465,7 +487,7 @@ function vInicio(){
 
  const doneK=P.days.filter(k=>k<=t&&isDone(k)&&!(k===t&&false));
  let ritmo='<span class="sm mut" style="display:block;margin-top:6px">Aparece depois de 2 dias lançados</span>';
- if(doneK.length>=2){const Wd=doneK.reduce((a,k)=>a+weight(k),0),avg=P.E/Wd,Wf=P.F.reduce((a,k)=>a+weight(k),0);const pr=P.E+avg*Wf;ritmo=`<b style="color:${pr>=P.T?'var(--ok)':'var(--warn)'}">${brl(pr)}</b><span class="sm mut" style="display:block">${pr>=P.T?'acima da meta':'faltariam '+brl(P.T-pr)}</span>`}
+ if(doneK.length>=2){const Wd=doneK.reduce((a,k)=>a+weight(k),0),avg=P.E/Wd,Wf=P.F.reduce((a,k)=>a+weight(k),0);const pr=P.E+avg*Wf;ritmo=`<b style="color:${pr>=P.T?'var(--ok)':'var(--warn)'}"><span class="cnt" data-v="${pr}" data-f="brl">${brl(pr)}</span></b><span class="sm mut" style="display:block">${pr>=P.T?'acima da meta':'faltariam '+brl(P.T-pr)}</span>`}
  const st=S.cfg.start||t;let workedAll=0;for(const k in S.days)if(k>=st&&isDone(k)&&earned(S.days[k])>0)workedAll++;
  const resv=Math.max(0,(S.cfg.resOn!==false?+S.cfg.res||0:0)*workedAll-(+S.cfg.used||0));
 
@@ -531,7 +553,7 @@ function vResumo(){
  const months=[];for(let i=11;i>=0;i--){const m=mkAdd(mkOf(t),-i);const d=Object.keys(S.days).filter(k=>mkOf(k)===m&&isDone(k)).reduce((a,k)=>a+earned(S.days[k]),0);const h=S.cfg.hist?.[m];const v=d||(h?(+h.uber||0)+(+h.n99||0)+(+h.extra||0):0);months.push([m,v])}
  const hmx=Math.max(1,...months.map(x=>x[1]));
  return `<div class="mnav"><button class="ib" data-act="rprev" aria-label="Mês anterior">${I.left}</button><h2>${mName(mk)} ${mk.slice(0,4)}</h2><button class="ib" data-act="rnext" aria-label="Próximo mês">${I.right}</button></div>
- <div class="card"><span class="sm mut">Faturamento nos apps e por fora</span><div class="tot">${brl(tot||((H?(+H.uber||0)+(+H.n99||0):0)))}</div><div class="brs" style="margin-top:10px">${src}</div>${xs?`<p class="sm mut" style="margin:10px 0 0">Entradas extras (separadas dos ganhos): <b style="color:var(--ink)">${brl(xs)}</b></p>`:''}</div>
+ <div class="card"><span class="sm mut">Faturamento nos apps e por fora</span><div class="tot"><span class="cnt" data-v="${tot||((H?(+H.uber||0)+(+H.n99||0):0))}" data-f="brl">${brl(tot||((H?(+H.uber||0)+(+H.n99||0):0)))}</span></div><div class="brs" style="margin-top:10px">${src}</div>${xs?`<p class="sm mut" style="margin:10px 0 0">Entradas extras (separadas dos ganhos): <b style="color:var(--ink)">${brl(xs)}</b></p>`:''}</div>
  <div class="duo"><div class="card stat"><span class="sm mut">Dias trabalhados</span><b>${dk.filter(k=>earned(S.days[k])>0).length}</b></div><div class="card stat"><span class="sm mut">${hrs?'Ganho por hora':'Média por dia'}</span><b>${hrs?brl(hh/hrs,true):brl(dk.length?tot/dk.length:0)}</b></div></div>
  <div style="height:12px"></div>
  <div class="card"><h3>Média por dia da semana</h3>${all.length?`<div class="brs">${order.map(i=>`<div class="r"><span style="text-transform:capitalize">${DOW[i]}</span><div class="bar"><i style="width:${av[i]/amx*100}%"></i></div><b>${cn[i]?brl(av[i]):'–'}</b></div>`).join('')}</div>`:'<p class="sm mut" style="margin:0">Aparece conforme os dias forem lançados.</p>'}</div>
@@ -777,8 +799,8 @@ document.addEventListener('click',e=>{
   case 'bdel':bdel();break;
   case 'mprev':mView=mkAdd(mView||mkOf(t),-1);render();break;
   case 'mnext':mView=mkAdd(mView||mkOf(t),1);render();break;
-  case 'rprev':rView=mkAdd(rView||mkOf(t),-1);render();break;
-  case 'rnext':rView=mkAdd(rView||mkOf(t),1);render();break;
+  case 'rprev':rView=mkAdd(rView||mkOf(t),-1);animNext=true;render();break;
+  case 'rnext':rView=mkAdd(rView||mkOf(t),1);animNext=true;render();break;
  }
 });
 document.addEventListener('input',e=>{
@@ -833,7 +855,7 @@ async function listen(){
  db={doc:p=>{const [c,id]=p.split('/');return{
   set:o=>SB.from('docs').upsert({col:c,id,data:o,updated_at:new Date().toISOString()}).then(r=>{if(r.error)throw r.error}),
   delete:()=>SB.from('docs').delete().eq('col',c).eq('id',id).then(r=>{if(r.error)throw r.error})}}};
- try{await loadAll();mode='db';render()}catch(e){mode='local';render();toast('Sem conexão com os dados. Confira a internet.');return}
+ try{await loadAll();mode='db';animNext=true;render()}catch(e){mode='local';render();toast('Sem conexão com os dados. Confira a internet.');return}
  SB.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},pl=>{
   if(pl.eventType==='DELETE'){const o=pl.old||{};if(o.col&&S[o.col])delete S[o.col][o.id]}
   else{const n=pl.new;applyRow(n.col,n.id,n.data)}
