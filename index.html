@@ -453,7 +453,7 @@ function sCele(mk){
  const P=plan(mk);if(!P)return;const nm=mkAdd(mk,1),sur=Math.max(0,P.Ee-P.T);setTimeout(party,300);
  openSheet('cele',mk,shHead('')+`<div style="text-align:center;margin-top:-18px"><div style="font-size:46px;line-height:1">🎉</div><h2 style="margin:10px 0 6px;font-size:26px">Parabéns!</h2><p class="mut" style="margin:0 0 4px">As contas de ${mName(mk)} estão garantidas${sur>=1?` e já sobraram <b style="color:var(--ink)">${brl(sur)}</b>`:''}. E agora, o que fazer até o fim do mês?</p></div>
  <button class="btn acc w" style="min-height:56px;margin-top:18px;font-size:16px" data-act="after" data-v="next" data-mk="${mk}">Adiantar as contas de ${mName(nm)}</button>
- <p class="sm mut" style="margin:6px 2px 12px">O que ele fizer a mais já abate na meta de ${mName(nm)}.</p>
+ <p class="sm mut" style="margin:6px 2px 12px">O que você fizer a mais já abate na meta de ${mName(nm)}.</p>
  <button class="btn w" style="min-height:52px;font-size:16px" data-act="aftres">Fazer uma meta de reserva</button>
  <div id="c-res" hidden style="margin-top:10px">${money('c-amt','Quanto quer guardar até o fim do mês?','')}<button class="btn acc w" style="min-height:50px" data-act="after" data-v="reserve" data-mk="${mk}">Salvar meta de reserva</button></div>
  <button class="btn w" style="margin-top:12px;background:transparent;box-shadow:none;border:0" data-act="after" data-v="none" data-mk="${mk}">Agora não</button>`);
@@ -654,7 +654,7 @@ function sSettings(){
  <div id="s-gw" ${c.gasOn!==false?'':'hidden'}>${money('s-gas','Gasolina por dia',c.gas)}<p class="sm mut" style="margin:-6px 2px 8px">R$ 2.500 por mês dá cerca de R$ 85 por dia trabalhado.</p></div>
  <label class="tog"><input type="checkbox" id="s-ron" ${c.resOn!==false?'checked':''}> Quero separar uma reserva para manutenção</label>
  <div id="s-rw" ${c.resOn!==false?'':'hidden'}>${money('s-res','Reserva por dia (óleo, pneu, revisão)',c.res)}${c.gasSet?'':'<p class="sm" style="margin:-6px 2px 8px"><span class="pill">valor provisório</span></p>'}</div>
- <h3 style="margin-top:18px">Quando o dia vira</h3><p class="sm mut" style="margin:-4px 0 8px">O que ele roda de madrugada conta no dia anterior até este horário.</p>
+ <h3 style="margin-top:18px">Quando o dia vira</h3><p class="sm mut" style="margin:-4px 0 8px">O que você roda de madrugada conta no dia anterior até este horário.</p>
  <label class="fl"><span>O dia novo começa às</span><select class="inp s" id="s-dh">${[0,1,2,3,4,5,6,7,8].map(h=>`<option value="${h}" ${dayH()===h?'selected':''}>${h===0?'00:00 (meia-noite)':pad(h)+':00'}</option>`).join('')}</select></label>
  <h3 style="margin-top:18px">Comemoração</h3>
  <label class="tog"><input type="checkbox" id="s-snd" ${(()=>{try{return localStorage.getItem('md-snd')!=='0'}catch(e){return true}})()?'checked':''}> Som quando bater a meta</label>
@@ -665,7 +665,7 @@ function sSettings(){
  <div class="two" style="margin-top:14px"><button class="btn" data-act="imp">Importar dados</button>${USER?`<button class="btn" data-act="logout">Sair</button>`:'<span></span>'}</div>
  ${USER?`<p class="sm mut" style="margin:8px 2px 0">Conectado como ${esc(USER.email)}</p>`:''}
  ${mode!=='db'&&SB?`<button class="btn acc w" style="margin-top:10px" data-act="retry">Tentar de novo</button>`:''}
- <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 5</p>
+ <p class="sm mut" style="margin:8px 2px 0">Versão 25/12 · 6</p>
  <p class="foot">${mode==='db'?'Dados salvos online: vocês dois veem as mesmas informações.':mode==='local'?'Os dados estão salvos só neste aparelho.':'Conectando…'}</p>`);
 }
 /* conta (mês ou padrão) */
